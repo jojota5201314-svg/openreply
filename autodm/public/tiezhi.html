@@ -681,8 +681,20 @@ async function renderSet(){
     <div class="card small"><h3 style="margin-bottom:6px">狀態</h3>
       <div>抓貼文服務(Apify):${s.apify?"✅ 已設定":"❌ 還沒設定"}</div>
       <div>AI 整理(Claude):${s.ai?"✅ 已設定":"❌ 還沒設定 —— 到 Vercel 加 ANTHROPIC_API_KEY"}</div></div>
-    <div class="row" style="justify-content:space-between"><button class="btn small" id="logout">登出</button><span class="small muted">版本 11/28 18:10</span></div>
+    <div class="card small" id="quota"><h3 style="margin-bottom:6px">額度</h3><div class="muted">查詢中…</div></div>
+    <div class="row" style="justify-content:space-between"><button class="btn small" id="logout">登出</button><span class="small muted">版本 12/15 18:35</span></div>
   </div>`;
+  api("/api/tz?a=quota").then(q=>{ const a=q.apify||{}; const el=$("#quota"); if(!el) return;
+    let html;
+    if(a.error) html=`<div>抓貼文(Apify):${esc(a.error)}</div>`;
+    else { const u=Number(a.used||0), l=Number(a.limit||0), pct=l?Math.min(100,Math.round(u/l*100)):0, left=l?Math.max(0,l-u):null;
+      const reset=a.resetAt?new Date(a.resetAt).toLocaleDateString("zh-TW",{month:"numeric",day:"numeric"}):"";
+      html=`<div>抓貼文(Apify):這個月用了 <b>$${u.toFixed(2)}</b>${l?` / $${l.toFixed(2)}`:""}${left!=null?`,還剩 <b>$${left.toFixed(2)}</b>`:""}</div>
+        ${l?`<div style="height:8px;border-radius:4px;background:var(--line,#ddd);margin:6px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=90?"#d9534f":pct>=70?"#e6a23c":"#2f6f62"}"></div></div>`:""}
+        ${reset?`<div class="muted">${reset} 重新計算${pct>=90?" · 快用完了,用完就抓不到貼文":""}</div>`:""}`; }
+    html+=`<div style="margin-top:8px">AI 整理(Claude):餘額只能到官網看 → <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">打開 Claude 後台</a></div>`;
+    el.innerHTML=`<h3 style="margin-bottom:6px">額度</h3>`+html;
+  }).catch(e=>{ const el=$("#quota"); if(el) el.innerHTML=`<h3 style="margin-bottom:6px">額度</h3><div class="muted">查不到:${esc(e.message)}</div>`; });
   $("#cpUrl").onclick=()=>copy(s.url);
   $("#rot").onclick=async()=>{ const r=await api("/api/tz?a=share",{method:"POST",body:{rotate:true}}).catch(e=>toast(e.message)); if(r){ s.url=r.url; toast("換好了,記得改捷徑裡的網址"); } };
   $("#logout").onclick=async()=>{ await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({logout:true})}); showLogin(); };
