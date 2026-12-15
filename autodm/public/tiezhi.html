@@ -225,7 +225,7 @@ function renderAdd(){
     <textarea id="inText" placeholder="例如:https://www.instagram.com/reel/…&#10;抖音、小紅書的分享文字整段貼上也可以"></textarea>
     <div class="row"><button class="btn primary" id="go">開始整理</button><span class="small muted">大約 30 秒~1 分鐘,可以先去做別的事</span></div>
   </div>
-  ${busy.length?`<div class="card"><h3 style="margin-bottom:6px">整理進度</h3>${busy.map(p=>`<div class="job"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.title||p.url)}</span>
+  ${busy.length?`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">整理進度</h3>${busy.filter(p=>p.status==="失敗").length>1?`<button class="btn small" id="retryAll">失敗的全部再試(${busy.filter(p=>p.status==="失敗").length})</button>`:""}</div>${busy.map(p=>`<div class="job"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.title||p.url)}</span>
     <span class="${p.status==="失敗"?"st-err":""}" style="white-space:nowrap">${esc(p.status)}${p.status==="失敗"?` <button class="btn small" data-retry="${p.id}">再試</button> <button class="btn small" data-open="${p.id}">看</button>`:""}</span></div>
     ${p.error?`<div class="small st-err" style="padding-bottom:6px">${esc(p.error)}</div>`:""}`).join("")}</div>`:""}
   ${recent.length?`<div><h3 style="margin-bottom:8px">最近收進來的</h3><div class="grid">${recent.map(postCard).join("")}</div></div>`:""}
@@ -238,6 +238,9 @@ function renderAdd(){
     catch(e){ toast(e.message); b.disabled=false; }
   };
   bindCards();
+  $("#retryAll") && ($("#retryAll").onclick=async()=>{ const fails=S.posts.filter(p=>p.status==="失敗"); $("#retryAll").disabled=true;
+    for(const p of fails) await api("/api/tz?a=post&id="+p.id,{method:"POST",body:{full:!/^AI/.test(p.error||"")}}).catch(()=>{});
+    toast("重新排隊了 "+fails.length+" 篇"); await load(); renderAdd(); schedulePoll(); });
   $("#main").querySelectorAll("[data-retry]").forEach(b=>b.onclick=async()=>{ await api("/api/tz?a=post&id="+b.dataset.retry,{method:"POST",body:{full:true}}).catch(e=>toast(e.message)); await load(); renderAdd(); schedulePoll(); });
 }
 function bindCards(){ $("#main").querySelectorAll("[data-post],[data-open]").forEach(b=>b.onclick=()=>openPost(+(b.dataset.post||b.dataset.open))); }
@@ -682,7 +685,7 @@ async function renderSet(){
       <div>抓貼文服務(Apify):${s.apify?"✅ 已設定":"❌ 還沒設定"}</div>
       <div>AI 整理(Claude):${s.ai?"✅ 已設定":"❌ 還沒設定 —— 到 Vercel 加 ANTHROPIC_API_KEY"}</div></div>
     <div class="card small" id="quota"><h3 style="margin-bottom:6px">額度</h3><div class="muted">查詢中…</div></div>
-    <div class="row" style="justify-content:space-between"><button class="btn small" id="logout">登出</button><span class="small muted">版本 12/15 18:35</span></div>
+    <div class="row" style="justify-content:space-between"><button class="btn small" id="logout">登出</button><span class="small muted">版本 12/15 18:40</span></div>
   </div>`;
   api("/api/tz?a=quota").then(q=>{ const a=q.apify||{}; const el=$("#quota"); if(!el) return;
     let html;
