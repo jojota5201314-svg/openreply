@@ -7,8 +7,9 @@ import * as shareR from "../lib/tzr/share.js";
 import * as tripR from "../lib/tzr/trip.js";
 import * as tripsR from "../lib/tzr/trips.js";
 import * as quotaR from "../lib/tzr/quota.js";
+import * as menuR from "../lib/tzr/menu.js";
 
-const ROUTES = { fetch: fetchR, post: postR, posts: postsR, run: runR, share: shareR, trip: tripR, trips: tripsR, quota: quotaR };
+const ROUTES = { fetch: fetchR, post: postR, posts: postsR, run: runR, share: shareR, trip: tripR, trips: tripsR, quota: quotaR, menu: menuR };
 
 async function handle(request) {
   const a = new URL(request.url).searchParams.get("a") || "";
